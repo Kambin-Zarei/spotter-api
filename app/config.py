@@ -1,0 +1,71 @@
+import os
+from datetime import timedelta
+
+
+def load_config(app_cfg, overrides):
+    profile = os.environ.get("PROFILE")
+
+    cfg = None
+    match profile:
+        case "dev":
+            app_cfg.from_object(DevConfig())
+            app_cfg.from_pyfile("config.py")
+        case "prod":
+            app_cfg.from_object(ProdConfig())
+            for required in [
+                "SECRET_KEY",
+                "JWT_SECRET_KEY",
+                "PGUSER",
+                "PGPASS",
+                "PGHOST",
+                "PGPORT",
+                "PGDATABASE",
+            ]:
+                set_val = app_cfg.get(required)
+                if not set_val or not set_val.strip():
+                    raise ValueError(f"{required} must be set in production")
+        case "test":
+            app_cfg.from_object(TestConfig())
+            app_cfg.from_mapping(overrides)
+        case _:
+            raise ValueError("PROFILE env var must be set to 'dev', 'prod', or 'test'")
+
+
+class Config:
+    @property
+    def SQLALCHEMY_ENGINE_OPTIONS(self):
+        return {
+            "pool_pre_ping": True,
+            "pool_recycle": 300,
+        }
+
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    CORS_ORIGINS = tuple(
+        os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
+    )
+
+    JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=30)
+    JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
+    TESTING = False
+
+
+class DevConfig(Config):
+    SECRET_KEY = "dev-fallback-secret-key-change-in-prod"
+    JWT_SECRET_KEY = SECRET_KEY
+
+
+class ProdConfig(Config):
+    PGUSER = os.environ.get("PGUSER")
+    PGPASSWORD = os.environ.get("PGPASSWORD")
+    PGHOST = os.environ.get("PGHOST")
+    PGPORT = os.environ.get("PGPORT")
+    PGDATABASE = os.environ.get("PGDATABASE")
+    SECRET_KEY = os.environ.get("SECRET_KEY")
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+
+
+class TestConfig(Config):
+    SECRET_KEY = "this-is-the-dummy-test-secret-key-at-least-32-chars"
+    JWT_SECRET_KEY = "this-is-the-dummy-test-jwt-secret-key-at-least-32-chars"
+    TESTING = True

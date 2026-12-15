@@ -19,8 +19,8 @@
                     - Ex: `PGPASSWORD="spotter_dev_password"`
 
     - Supply the following in `instance/config.py`:
-        `PGDATABASE`: name of the dev database
-        `PGUSER`: username of dev database's owner
+        - `PGDATABASE`: name of the dev database
+        - `PGUSER`: username of dev database's owner
     - Set `PROFILE` env var to 'dev' by doing either of the following:
         - Executing `export PROFILE="dev"` in the terminal (scoped to a session)
         - Writing `PROFILE="dev"` in `api/.env` (persistent across sessions)

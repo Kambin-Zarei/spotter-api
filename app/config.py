@@ -14,7 +14,7 @@ def load_config(app_cfg, overrides):
                 "SECRET_KEY",
                 "JWT_SECRET_KEY",
                 "PGUSER",
-                "PGPASS",
+                "PGPASSWORD",
                 "PGHOST",
                 "PGPORT",
                 "PGDATABASE",

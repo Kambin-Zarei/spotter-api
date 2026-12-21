@@ -6,10 +6,10 @@
 - PostgreSQL >= 16 (tested on 18.7)
 
 ## Setup (Development):
-- NOTE: Instructions assume user is running Linux/MacOS
+- **NOTE**: Instructions assume user is running Linux/MacOS
 ### Prerequisites:
 - Install and setup `postgresql` and `PostGIS`
-- [OPTIONAL]: for macOS (homebrew) users, create default psql superuser:
+- [**OPTIONAL**]: for macOS (homebrew) users, create default psql superuser:
     ```bash
     createuser -s postgres
     ```

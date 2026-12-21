@@ -1,47 +1,76 @@
 # Spotter - API
 - Flask + SQLAlchemy backend
 
+## Versions:
+- Python >= 3.10 (developed and tested on 3.14.11)
+- PostgreSQL >= 16 (tested on 18.7)
+
 ## Setup (Development):
 - NOTE: Instructions assume user is running Linux/MacOS
-- Spinning up the server requires setting up the PostgreSQL dev database first:
-    1. Install and setup `postgresql`
-    2. Open the command line
-    3. Create the dev database owner (PGUSER):
-        - Ex: psql -c `CREATE ROLE spotter_dev LOGIN PASSWORD 'spotter_dev_pass`
-    4. Create the dev database (PGDATABASE):
-        - Ex: psql -c `CREATE DATABASE spotter_dev OWNER spotter_dev;`
-    5. Enable PostGIS in the dev database:
-        - Ex: `CREATE EXTENSION PostGIS;`
-    6. Supply Postgres password to Flask with either:
-        - New `~/.pgpass`, permissions set with `chmod 600 ~/.pgpass`, including a password-file entry for the newly created user and database
-            - Entry is in the format `{host}:{port}:{database_name}:{user}:{pass}`
-            - Ex: `localhost:5432:spotter_dev:spotter_dev:spotter_dev_password`
-        - Setting `PGPASSWORD` in the Git-ignored `.env` file
-            - Ex: `PGPASSWORD="spotter_dev_pass"`
+### Prerequisites:
+- Install and setup `postgresql` and `PostGIS`
+- [OPTIONAL]: for macOS (homebrew) users, create default psql superuser:
+    ```bash
+    createuser -s postgres
+    ```
+### Database Setup
+- Set up development database (replace placeholders with actual values):
+    ```bash
+    psql -U postgres
+    CREATE ROLE <dev_db_owner_name> LOGIN PASSWORD '<dev_db_owner_pass>';
+    CREATE DATABASE <dev_db_name> OWNER <dev_db_owner_name>;
+    \c <dev_db_name>
+    CREATE EXTENSION PostGIS;
+    \q
+    ```
 
-    7. Supply the following in `api/.env`:
-        - `PGDATABASE`: name of the dev database
-        - `PGUSER`: username of dev database's owner
-    8. Set `PROFILE` env var to 'dev' by doing either of the following:
-        - Executing `export PROFILE="dev"` in the terminal (scoped to a session)
-        - Writing `PROFILE="dev"` in `api/.env` (persistent across sessions)
+### Environment Configuration
+1. Change directories to `<base_path>/api`
+2. Supply development database owner's password with either:
+    - Postgres password file (`*` wildcards correspond to host and port respectively):
+        ```bash
+        echo -e '*:*:<dev_db_name>:<dev_db_owner_name>:<dev_db_owner_pass>\n' >> ~/.pgpass
+        chmod 600 ~/.pgpass
+        ```
+    - Environment variable file (git-ignored) at `api/.env`:
+        ```bash
+        echo -e 'PGPASSWORD="<dev_db_owner_pass>"\n' >> .env
+        ```
 
-1. From `api/`:
-    1. Create new virtual environment with `python -m venv .venv`
-    2. Activate virtual environment with `source .venv/bin/activate`
-    3. Install dependencies with `pip install -r requirements.txt`
-    4. Run migrations with `flask db upgrade`
-    5. Spin up the server with `flask run`
-3. In a separate terminal session, execute `curl 127.0.0.1:5000/api/v1/health`; confirm { "status": "ok" } response
+3. Supply the database and owner names in `api/.env`:
+    ```bash
+    echo -e 'PGDATABASE="<dev_db_name>"\nPGUSER="<dev_db_owner_name>"\n' >> .env
+    ```
+4. Set profile to `dev` with either:
+    - Terminal session-scoped environment variable: `export PROFILE="dev"`
+    - Persistent environment variable file at `api/.env`: `echo 'PROFILE="dev"' >> .env`
+
+5. Set Flask dev server port number:
+    ```bash
+    echo -e 'FLASK_RUN_PORT=<PORT>\n' >> .env
+    ```
+
+### Running the Server
+1. From `api/`, execute the following:
+    ```bash
+    python -m venv .venv                # create new virtual environment
+    source .venv/bin/activate           # activate virtual environment
+    pip install -r requirements.txt     # install dependencies
+    flask db upgrade                    # run db migrations
+    flask run                           # spin up server
+    ```
+2. In a separate terminal session, execute `curl localhost:<FLASK_RUN_PORT>/api/v1/health`, replacing `FLASK_RUN_PORT` with the value assigned to it in `api/.env`; confirm { "status": "ok" } response
 
 ## Testing
-- Test suite requires setting up the dev environment and the PostgreSQL test database first:
-    1. Complete the "Setup (Development)" process if you have not done so already
-    2. Refer to the "Set up the PostgreSQL dev database" in the preceding section, replacing instances of "spotter_dev" with, for instance, "spotter_test"
-        - Make sure to supply `TEST_PGDATABASE` and `TEST_PGUSER` in `api/.env`
-    3. On the command line, add PostGIS to the test database with `psql -U {superuser} -d {test_db_name} -c "CREATE EXTENSION PostGIS;"`
-        - Ex: `psql -U sys_super -d spotter_test -c "CREATE EXTENSION PostGIS;"`
-
-1. From `api/`:
-    1. Activate virtual environment with `source .venv/bin/activate`
-    2. Run test suite with `python -m pytest`
+### Prerequisites
+- Set up the development environment (repeat **Setup (Development)**)
+### Database Setup
+- Set up test database by repeating **Database Setup** under **Setup (Development)** with test-specific values
+### Environment Configuration
+- Repeat steps 2 and 3 of **Environment Configuration** under **Setup (Development)**; prepend all specified environment variable file fields with the `TEST_` prefix
+### Running the Test Suite
+- From `api/`, activate virtual environment and run test suite:
+    ```bash
+    source .venv/bin/activate
+    python -m pytest
+    ```

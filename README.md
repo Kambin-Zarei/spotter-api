@@ -35,4 +35,13 @@
 3. In a separate terminal session, execute `curl 127.0.0.1:5000/api/v1/health`; confirm { "status": "ok" } response
 
 ## Testing
-### TODO:
+- Test suite requires setting up the dev environment and the PostgreSQL test database first:
+    1. Complete the "Setup (Development)" process if you have not done so already
+    2. Refer to the "Set up the PostgreSQL dev database" in the preceding section, replacing instances of "spotter_dev" with, for instance, "spotter_test"
+        - Make sure to supply `TEST_PGDATABASE` and `TEST_PGUSER` in `api/.env`
+    3. On the command line, add PostGIS to the test database with `psql -U {superuser} -d {test_db_name} -c "CREATE EXTENSION PostGIS;"`
+        - Ex: `psql -U sys_super -d spotter_test -c "CREATE EXTENSION PostGIS;"`
+
+1. From `api/`:
+    1. Activate virtual environment with `source .venv/bin/activate`
+    2. Run test suite with `python -m pytest`

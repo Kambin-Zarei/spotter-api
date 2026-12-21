@@ -5,11 +5,9 @@ from datetime import timedelta
 def load_config(app_cfg, overrides):
     profile = os.environ.get("PROFILE")
 
-    cfg = None
     match profile:
         case "dev":
             app_cfg.from_object(DevConfig())
-            app_cfg.from_pyfile("config.py")
         case "prod":
             app_cfg.from_object(ProdConfig())
             for required in [
@@ -27,6 +25,14 @@ def load_config(app_cfg, overrides):
         case "test":
             app_cfg.from_object(TestConfig())
             app_cfg.from_mapping(overrides)
+            if not app_cfg.get("PGUSER") or not app_cfg.get("PGUSER").strip():
+                raise ValueError(
+                    "TEST_PGUSER env var must be supplied for test profile"
+                )
+            elif not app_cfg.get("PGDATABASE") or not app_cfg.get("PGDATABASE").strip():
+                raise ValueError(
+                    "TEST_PGDATABASE env var must be supplied for test profile"
+                )
         case _:
             raise ValueError("PROFILE env var must be set to 'dev', 'prod', or 'test'")
 
@@ -51,8 +57,11 @@ class Config:
 
 
 class DevConfig(Config):
-    SECRET_KEY = "dev-fallback-secret-key-change-in-prod"
-    JWT_SECRET_KEY = SECRET_KEY
+    PGUSER = os.environ.get("PGUSER")
+    PGPASSWORD = os.environ.get("PGPASSWORD", "")
+    PGDATABASE = os.environ.get("PGDATABASE")
+    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-fallback-secret-key-change-in-prod")
+    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", SECRET_KEY)
 
 
 class ProdConfig(Config):

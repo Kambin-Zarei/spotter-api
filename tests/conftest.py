@@ -22,6 +22,7 @@ def app():
             {
                 "PGUSER": pg_user,
                 "PGDATABASE": pg_db,
+                "PGPASSWORD": os.environ.get("TEST_PGPASSWORD"),
             }
         )
 

@@ -1,8 +1,10 @@
 import os
 from datetime import timedelta
 
+SECRET_KEY_FALLBACK = "dev-fallback-secret-key-change-in-prod"
 
-def load_config(app_cfg, overrides):
+
+def load_config(app_cfg, overrides=None):
     profile = os.environ.get("PROFILE")
 
     match profile:
@@ -11,13 +13,13 @@ def load_config(app_cfg, overrides):
         case "prod":
             app_cfg.from_object(ProdConfig())
             for required in [
-                "SECRET_KEY",
-                "JWT_SECRET_KEY",
                 "PGUSER",
                 "PGPASSWORD",
+                "PGDATABASE",
                 "PGHOST",
                 "PGPORT",
-                "PGDATABASE",
+                "SECRET_KEY",
+                "JWT_SECRET_KEY",
             ]:
                 set_val = app_cfg.get(required)
                 if not set_val or not set_val.strip():
@@ -47,34 +49,68 @@ class Config:
 
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    CORS_ORIGINS = tuple(
-        os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",")
-    )
+    @property
+    def CORS_ORIGINS(self):
+        return tuple(os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(","))
 
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(minutes=30)
     JWT_REFRESH_TOKEN_EXPIRES = timedelta(days=7)
     TESTING = False
 
+    @property
+    def PGUSER(self):
+        return os.environ.get("PGUSER")
+
+    @property
+    def PGPASSWORD(self):
+        return os.environ.get("PGPASSWORD")
+
+    @property
+    def PGDATABASE(self):
+        return os.environ.get("PGDATABASE")
+
 
 class DevConfig(Config):
-    PGUSER = os.environ.get("PGUSER")
-    PGPASSWORD = os.environ.get("PGPASSWORD", "")
-    PGDATABASE = os.environ.get("PGDATABASE")
-    SECRET_KEY = os.environ.get("SECRET_KEY", "dev-fallback-secret-key-change-in-prod")
-    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY", SECRET_KEY)
+    @property
+    def SECRET_KEY(self):
+        return os.environ.get("SECRET_KEY", SECRET_KEY_FALLBACK)
+
+    @property
+    def JWT_SECRET_KEY(self):
+        return os.environ.get("JWT_SECRET_KEY", SECRET_KEY_FALLBACK)
 
 
 class ProdConfig(Config):
-    PGUSER = os.environ.get("PGUSER")
-    PGPASSWORD = os.environ.get("PGPASSWORD")
-    PGHOST = os.environ.get("PGHOST")
-    PGPORT = os.environ.get("PGPORT")
-    PGDATABASE = os.environ.get("PGDATABASE")
-    SECRET_KEY = os.environ.get("SECRET_KEY")
-    JWT_SECRET_KEY = os.environ.get("JWT_SECRET_KEY")
+    @property
+    def PGHOST(self):
+        return os.environ.get("PGHOST")
+
+    @property
+    def PGPORT(self):
+        return os.environ.get("PGPORT")
+
+    @property
+    def SECRET_KEY(self):
+        return os.environ.get("SECRET_KEY")
+
+    @property
+    def JWT_SECRET_KEY(self):
+        return os.environ.get("JWT_SECRET_KEY")
 
 
 class TestConfig(Config):
+    @property
+    def PGUSER(self):
+        return os.environ.get("TEST_PGUSER")
+
+    @property
+    def PGPASSWORD(self):
+        return os.environ.get("TEST_PGPASSWORD")
+
+    @property
+    def PGDATABASE(self):
+        return os.environ.get("TEST_PGDATABASE")
+
     SECRET_KEY = "this-is-the-dummy-test-secret-key-at-least-32-chars"
     JWT_SECRET_KEY = "this-is-the-dummy-test-jwt-secret-key-at-least-32-chars"
     TESTING = True

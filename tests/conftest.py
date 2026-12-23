@@ -1,6 +1,7 @@
 import os
 
 import pytest
+from dotenv import dotenv_values, find_dotenv
 from flask_migrate import downgrade, upgrade
 from sqlalchemy.orm import scoped_session, sessionmaker
 
@@ -12,19 +13,10 @@ from app.extensions import db as _db
 def app():
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("PROFILE", "test")
-        pg_user = os.environ.get("TEST_PGUSER")
-        if not pg_user or not pg_user.strip():
-            raise ValueError("TEST_PGUSER env var must be supplied")
-        pg_db = os.environ.get("TEST_PGDATABASE")
-        if not pg_db or not pg_db.strip():
-            raise ValueError("TEST_PGDATABASE env var must be supplied")
-        app = create_app(
-            {
-                "PGUSER": pg_user,
-                "PGDATABASE": pg_db,
-                "PGPASSWORD": os.environ.get("TEST_PGPASSWORD"),
-            }
-        )
+        env = dotenv_values(find_dotenv())
+        for key in ["TEST_PGUSER", "TEST_PGPASSWORD", "TEST_PGDATABASE"]:
+            mp.setenv(key, os.environ.get(key, env.get(key, "")))
+        app = create_app()
 
         with app.app_context():
             upgrade()

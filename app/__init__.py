@@ -1,8 +1,5 @@
-from dotenv import load_dotenv
 from flask import Flask
 from sqlalchemy.engine import URL
-
-load_dotenv()
 
 import app.models
 from app.config import load_config

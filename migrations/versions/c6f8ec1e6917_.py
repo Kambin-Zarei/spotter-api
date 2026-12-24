@@ -1,7 +1,7 @@
 """empty message
 
 Revision ID: c6f8ec1e6917
-Revises: 
+Revises:
 Create Date: 2026-12-16 21:35:05.911410
 
 """
@@ -26,7 +26,7 @@ def upgrade():
     sa.Column('starts_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('ends_at', sa.DateTime(timezone=True), nullable=False),
     sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('now()'), nullable=False),
-    sa.CheckConstraint('starts_at < ends_at', name=op.f('ck_events_ck_event_starts_before_end')),
+    sa.CheckConstraint('starts_at < ends_at', name=op.f('ck_events_starts_before_end')),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_events'))
     )
     # ### end Alembic commands ###

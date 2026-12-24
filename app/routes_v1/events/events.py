@@ -61,7 +61,7 @@ def get_all():
 
     events = db.session.execute(query).scalars()
 
-    return jsonify(events_schema.dump(events.all(), many=True)), 200
+    return jsonify(events_schema.dump(events.all())), 200
 
 
 @events_bp.route("/<int:event_id>", methods=["GET"])

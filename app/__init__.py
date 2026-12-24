@@ -1,7 +1,6 @@
 from flask import Flask
 from sqlalchemy.engine import URL
 
-import app.models
 from app.config import load_config
 from app.extensions import cors, db, ma, migrate
 

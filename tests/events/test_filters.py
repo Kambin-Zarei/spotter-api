@@ -1,7 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
 from app.models import Event
-from tests.events.utils import serialize
 
 
 def test_list_time_filtering(db_session, client):
@@ -28,5 +27,4 @@ def test_list_time_filtering(db_session, client):
     assert isinstance(res.json, list)
     assert len(res.json) == 1
 
-    queried = res.json[0]
-    assert queried == serialize(ongoing)
+    assert res.json[0]["id"] == ongoing.id

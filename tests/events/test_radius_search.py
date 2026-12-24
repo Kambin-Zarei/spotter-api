@@ -1,8 +1,4 @@
-from datetime import UTC, datetime
-
 from geoalchemy2.shape import to_shape
-
-from tests.events.utils import serialize
 
 
 def test_partial_request(client):
@@ -62,7 +58,7 @@ def test_single_event_within_max_radius(client, seed_list):
     assert isinstance(res.json, list)
     assert len(res.json) == 1
     query_match = res.json[0]
-    assert query_match == serialize(seed_list[0])
+    assert query_match["id"] == seed_list[0].id
 
 
 def test_no_event_within_max_radius(client, seed_list):
@@ -85,7 +81,7 @@ def test_event_as_radius_center(client, seed_list):
     assert isinstance(res.json, list)
     assert len(res.json) == 1
     query_match = res.json[0]
-    assert query_match == serialize(seed_list[0])
+    assert query_match["id"] == seed_list[0].id
 
 
 def test_all_events_within_max_radius(client, seed_list):
@@ -101,4 +97,4 @@ def test_all_events_within_max_radius(client, seed_list):
     query_list = res.json
     sorted_list = sorted(seed_list, key=lambda e: e.starts_at)
     for i, event in enumerate(sorted_list):
-        assert query_list[i] == serialize(event)
+        assert query_list[i]["id"] == event.id

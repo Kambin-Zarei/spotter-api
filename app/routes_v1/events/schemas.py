@@ -1,5 +1,6 @@
 from geoalchemy2.shape import from_shape, to_shape
 from marshmallow import ValidationError, fields
+from shapely import Point
 from shapely.geometry import mapping, shape
 
 from app.extensions import ma
@@ -10,7 +11,9 @@ class GeographyField(fields.Field):
     def _serialize(self, value, attr, obj, **kwargs):
         if value is None:
             return None
-        return mapping(to_shape(value))
+        serialized = mapping(to_shape(value))
+        serialized["coordinates"] = list(serialized["coordinates"])
+        return serialized
 
     def _deserialize(self, value, attr, data, **kwargs):
         try:

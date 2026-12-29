@@ -1,15 +1,16 @@
-from geoalchemy2.shape import to_shape
+from tests.events.utils import assert_event_response
+from tests.utils import assert_error_response
 
 
 def test_partial_request(client):
     res = client.get("/api/v1/events?lon=&lat=90&radius_m=")
-    assert res.status_code == 400
+    assert_error_response(res, 400)
 
     res = client.get("/api/v1/events?lon=-180&lat=&radius_m=")
-    assert res.status_code == 400
+    assert_error_response(res, 400)
 
     res = client.get("/api/v1/events?lon=-&lat=&radius_m=5000")
-    assert res.status_code == 400
+    assert_error_response(res, 400)
 
 
 def test_bounds(client):
@@ -21,80 +22,74 @@ def test_bounds(client):
     res = client.get(
         f"/api/v1/events?lon={lon_bounds[0] - 0.1}&lat={lat_bounds[0]}&radius_m={radius_bounds_m[0]}"
     )
-    assert res.status_code == 400
+    assert_error_response(res, 400)
     res = client.get(
         f"/api/v1/events?lon={lon_bounds[1] + 0.1}&lat={lat_bounds[0]}&radius_m={radius_bounds_m[0]}"
     )
-    assert res.status_code == 400
+    assert_error_response(res, 400)
 
     # Latitude
     res = client.get(
         f"/api/v1/events?lon={lon_bounds[0]}&lat={lat_bounds[0] - 0.1}&radius_m={radius_bounds_m[0]}"
     )
-    assert res.status_code == 400
+    assert_error_response(res, 400)
     res = client.get(
         f"/api/v1/events?lon={lon_bounds[1]}&lat={lat_bounds[1] + 0.1}&radius_m={radius_bounds_m[0]}"
     )
-    assert res.status_code == 400
+    assert_error_response(res, 400)
 
     # Radius
     res = client.get(
         f"/api/v1/events?lon={lon_bounds[0]}&lat={lat_bounds[0]}&radius_m={radius_bounds_m[0] - 0.1}"
     )
-    assert res.status_code == 400
+    assert_error_response(res, 400)
     res = client.get(
         f"/api/v1/events?lon={lon_bounds[1]}&lat={lat_bounds[1]}&radius_m={radius_bounds_m[1] + 0.1}"
     )
-    assert res.status_code == 400
+    assert_error_response(res, 400)
 
 
-def test_single_event_within_max_radius(client, seed_list):
+def test_single_event_within_max_radius(client, seed_multi):
     lon = -79.955775
     lat = 40.398214293496
     radius_m = 5000
 
     res = client.get(f"/api/v1/events?lon={lon}&lat={lat}&radius_m={radius_m}")
-    assert res.status_code == 200
+    assert_event_response(res, 200)
     assert isinstance(res.json, list)
     assert len(res.json) == 1
-    query_match = res.json[0]
-    assert query_match["id"] == seed_list[0].id
+    assert res.json[0] == seed_multi["Career Fair"]
 
 
-def test_no_event_within_max_radius(client, seed_list):
+def test_no_event_within_max_radius(client, seed_multi):
     lon = -79.955775
     lat = 40.39819
     radius_m = 5000
     res = client.get(f"/api/v1/events?lon={lon}&lat={lat}&radius_m={radius_m}")
-    assert res.status_code == 200
+    assert_event_response(res, 200)
     assert isinstance(res.json, list)
     assert not res.json
 
 
-def test_event_as_radius_center(client, seed_list):
-    point = to_shape(seed_list[0].geo)
-    lon = point.x
-    lat = point.y
+def test_event_as_radius_center(client, seed_multi):
+    coords = seed_multi["Career Fair"]["geo"]["coordinates"]
     radius_m = 0
-    res = client.get(f"/api/v1/events?lon={lon}&lat={lat}&radius_m={radius_m}")
-    assert res.status_code == 200
+    res = client.get(
+        f"/api/v1/events?lon={coords[0]}&lat={coords[1]}&radius_m={radius_m}"
+    )
+    assert_event_response(res, 200)
     assert isinstance(res.json, list)
     assert len(res.json) == 1
-    query_match = res.json[0]
-    assert query_match["id"] == seed_list[0].id
+    assert res.json[0] == seed_multi["Career Fair"]
 
 
-def test_all_events_within_max_radius(client, seed_list):
-    point = to_shape(seed_list[0].geo)
-    lon = point.x
-    lat = point.y
+def test_all_events_within_max_radius(client, seed_multi):
+    coords = seed_multi["Career Fair"]["geo"]["coordinates"]
     radius_m = 5000
-    res = client.get(f"/api/v1/events?lon={lon}&lat={lat}&radius_m={radius_m}")
-    assert res.status_code == 200
+    res = client.get(
+        f"/api/v1/events?lon={coords[0]}&lat={coords[1]}&radius_m={radius_m}"
+    )
+    assert_event_response(res, 200)
     assert isinstance(res.json, list)
-    assert len(res.json) == len(seed_list)
-
-    query_list = res.json
-    sorted_list = sorted(seed_list, key=lambda e: e.starts_at)
-    for i, event in enumerate(sorted_list):
-        assert query_list[i]["id"] == event.id
+    assert len(res.json) == len(seed_multi)
+    assert res.json == list(seed_multi.values())

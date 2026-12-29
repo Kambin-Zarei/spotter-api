@@ -1,16 +1,13 @@
-from datetime import datetime
+from tests.events.utils import assert_event_response
+from tests.utils import assert_error_response
 
 
-def test_valid_id(client, db_session, seed_single):
-    res = client.get(f"/api/v1/events/{seed_single.id}")
-    assert res.status_code == 200
-    assert res.json["name"] == seed_single.name
-    assert res.json["location"] == seed_single.location
-    assert res.json["name"] == seed_single.name
-    assert datetime.fromisoformat(res.json["starts_at"]) == seed_single.starts_at
-    assert datetime.fromisoformat(res.json["ends_at"]) == seed_single.ends_at
+def test_valid_id(client, seed_single):
+    res = client.get(f"/api/v1/events/{seed_single['id']}")
+    assert_event_response(res, 200)
+    assert res.json == seed_single
 
 
-def test_invalid_id(client, db_session, seed_single):
-    res = client.get(f"/api/v1/events/{seed_single.id + 1}")
-    assert res.status_code == 404
+def test_invalid_id(client, seed_single):
+    res = client.get(f"/api/v1/events/{seed_single['id'] + 1}")
+    assert_error_response(res, 404)

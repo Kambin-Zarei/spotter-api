@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from math import isfinite
 
-from flask import jsonify, request
+from flask import abort, jsonify, request
 from geoalchemy2 import WKTElement
 from geoalchemy2.functions import ST_DWithin
 
@@ -40,26 +40,24 @@ def get_all():
             try:
                 params[k] = float(v)
             except (ValueError, TypeError):
-                return jsonify({"error": f"{k} must be a number"}), 400
+                abort(400, f"{k} must be a number")
             else:
                 if (
                     not isfinite(params[k])
                     or params[k] < bounds[k][0]
                     or params[k] > bounds[k][1]
                 ):
-                    return jsonify(
-                        {
-                            "error": f"{k} must be a number between {bounds[k][0] and {bounds[k][1]}}"
-                        }
-                    ), 400
+                    abort(
+                        400,
+                        f"{k} must be a number between {bounds[k][0]} and {bounds[k][1]}",
+                    )
         center = WKTElement(f"POINT({params['lon']} {params['lat']})", srid=4326)
         query = query.where(ST_DWithin(center, Event.geo, params["radius_m"]))
     elif missing != len(bounds):
-        return jsonify(
-            {
-                "error": "Radius search requires values supplied for lon, lat, and radius_m together"
-            }
-        ), 400
+        abort(
+            400,
+            "Radius search requires values supplied for lon, lat, and radius_m together",
+        )
 
     events = db.session.execute(query).scalars()
 
@@ -72,5 +70,5 @@ def get(event_id):
         db.select(Event).filter_by(id=event_id)
     ).scalar_one_or_none()
     if not event:
-        return jsonify({"error": "event not found"}), 404
+        abort(404, "Event not found")
     return jsonify(event_schema.dump(event)), 200

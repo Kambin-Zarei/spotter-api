@@ -1,6 +1,4 @@
-from datetime import UTC, datetime, timedelta
-
-from app.models import Event
+from datetime import datetime
 
 
 def test_valid_id(client, db_session, seed_single):

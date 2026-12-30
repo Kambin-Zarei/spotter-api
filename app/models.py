@@ -23,6 +23,4 @@ class Event(db.Model):
         DateTime(timezone=True), server_default=func.now()
     )
 
-    __table_args__ = (
-        CheckConstraint(starts_at < ends_at, name="ck_event_starts_before_end"),
-    )
+    __table_args__ = (CheckConstraint(starts_at < ends_at, name="starts_before_end"),)

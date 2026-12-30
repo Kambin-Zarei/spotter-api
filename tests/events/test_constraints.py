@@ -19,9 +19,11 @@ def test_invalid_times_insert(db_session, client):
         ends_at=start,
     )
 
-    with pytest.raises(IntegrityError, match="ck_event_starts_before_end"):
-        with db_session.begin_nested():
-            db_session.add(inverted_times)
+    with (
+        pytest.raises(IntegrityError, match="ck_events_starts_before_end"),
+        db_session.begin_nested(),
+    ):
+        db_session.add(inverted_times)
 
     ends_at_start = Event(
         name="Test",
@@ -31,7 +33,9 @@ def test_invalid_times_insert(db_session, client):
         ends_at=start,
     )
 
-    with pytest.raises(IntegrityError, match="ck_event_starts_before_end"):
-        with db_session.begin_nested():
-            db_session.add(ends_at_start)
-            db_session.flush()
+    with (
+        pytest.raises(IntegrityError, match="ck_events_starts_before_end"),
+        db_session.begin_nested(),
+    ):
+        db_session.add(ends_at_start)
+        db_session.flush()

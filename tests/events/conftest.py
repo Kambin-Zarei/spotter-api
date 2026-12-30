@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.models import Event
+from app.routes_v1.events.schemas import EventSchema
 
 
 @pytest.fixture()
@@ -16,11 +17,11 @@ def seed_single(db_session):
     )
     db_session.add(event)
     db_session.commit()
-    return event
+    return EventSchema().dump(event)
 
 
 @pytest.fixture()
-def seed_list(db_session):
+def seed_multi(db_session):
     now = datetime.now(UTC)
 
     # The first seed is the only event within 5,000m of the test's first search center
@@ -52,4 +53,5 @@ def seed_list(db_session):
 
     db_session.add_all(events)
     db_session.commit()
-    return events
+    events = sorted(events, key=lambda e: e.starts_at)
+    return {dumped["name"]: dumped for dumped in EventSchema(many=True).dump(events)}

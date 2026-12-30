@@ -1,7 +1,9 @@
 from flask import Flask
 from sqlalchemy.engine import URL
+from werkzeug.exceptions import HTTPException
 
 from app.config import load_config
+from app.errors import handle_exception, handle_http_exception
 from app.extensions import cors, db, ma, migrate
 
 
@@ -23,6 +25,8 @@ def create_app(cfg_overrides=None):
     migrate.init_app(app, db)
     cors.init_app(app)
     with app.app_context():
+        app.register_error_handler(HTTPException, handle_http_exception)
+        app.register_error_handler(Exception, handle_exception)
         from .routes_v1 import api_v1_bp
 
         app.register_blueprint(api_v1_bp)
